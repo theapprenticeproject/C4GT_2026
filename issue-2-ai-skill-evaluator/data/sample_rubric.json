@@ -1,0 +1,29 @@
+{
+  "rubric_version": "1.0",
+  "skill": "creativity",
+  "description": "Assesses originality and creative expression in student artifacts",
+  "levels": [
+    {
+      "score": 1,
+      "label": "Beginning",
+      "descriptor": "Work shows minimal originality; heavily relies on given prompts or examples"
+    },
+    {
+      "score": 2,
+      "label": "Developing",
+      "descriptor": "Shows some original elements but largely conventional in approach"
+    },
+    {
+      "score": 3,
+      "label": "Proficient",
+      "descriptor": "Demonstrates clear original thinking with creative connections"
+    },
+    {
+      "score": 4,
+      "label": "Exemplary",
+      "descriptor": "Highly original work showing inventive, divergent thinking throughout"
+    }
+  ],
+  "artifact_types": ["drawing", "written_response", "prototype"],
+  "evaluation_modalities": ["vision", "text", "multimodal"]
+}

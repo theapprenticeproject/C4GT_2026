@@ -9,6 +9,7 @@ implement. New adapters only need to sub-class BaseLMSAdapter.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from typing import Any
 
 from app.models.schemas import LearnerActivity, LearnerProfile
 
@@ -41,7 +42,7 @@ class BaseLMSAdapter(ABC):
         self,
         learner_id: str,
         event_type: str,
-        metadata: dict,
+        metadata: dict[str, Any],
     ) -> None:
         """
         Post an engagement event back to the LMS (e.g. call_attempted).

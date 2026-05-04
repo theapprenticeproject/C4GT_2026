@@ -9,6 +9,7 @@ in Part 2 by setting TAP_LMS_USE_MOCK=false and providing credentials.
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import structlog
 
@@ -135,7 +136,7 @@ class MockLMSAdapter(BaseLMSAdapter):
         self,
         learner_id: str,
         event_type: str,
-        metadata: dict,
+        metadata: dict[str, Any],
     ) -> None:
         logger.info(
             "mock_lms.engagement_log",

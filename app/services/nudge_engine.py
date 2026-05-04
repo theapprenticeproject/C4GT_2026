@@ -8,6 +8,7 @@ is injected.
 """
 
 from __future__ import annotations
+from typing import Callable, List
 
 import structlog
 
@@ -71,7 +72,7 @@ class NudgeEngine:
             priority=0,
         )
 
-    def _rules(self):
+    def _rules(self) -> List[Callable[[LearnerActivity], NudgeDecision]]:
         """Return ordered list of rule functions."""
         return [
             self._rule_high_inactivity,

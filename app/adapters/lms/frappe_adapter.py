@@ -11,6 +11,7 @@ Docs: https://frappeframework.com/docs/user/en/api/rest
 """
 
 from __future__ import annotations
+from typing import Any
 
 import structlog
 from httpx import AsyncClient
@@ -70,7 +71,7 @@ class FrappeLMSAdapter(BaseLMSAdapter):
         self,
         learner_id: str,
         event_type: str,
-        metadata: dict,
+        metadata: dict[str, Any],
     ) -> None:
         """
         POST /api/method/tap_lms.api.log_engagement

@@ -7,6 +7,7 @@ before the shared handler processes it.
 """
 
 from __future__ import annotations
+from typing import Any
 
 import structlog
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, status
@@ -98,6 +99,6 @@ async def _handle_voice_event(payload: WebhookPayload) -> None:
     logger.debug("voice_event.stub", event_type=payload.event_type)
 
 
-async def _handle_whatsapp_event(body: dict) -> None:
+async def _handle_whatsapp_event(body: dict[str, Any]) -> None:
     """Stub: process a raw WhatsApp event body."""
     logger.debug("whatsapp_event.stub", keys=list(body.keys()))

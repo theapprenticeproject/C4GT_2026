@@ -1,0 +1,56 @@
+[tool.poetry]
+name = "tap-voice-agent"
+version = "0.1.0"
+description = "Multilingual Voice Agent for Student Engagement — The Apprentice Project (C4GT 2026)"
+authors = ["C4GT Contributors"]
+license = "MIT"
+readme = "README.md"
+packages = [{ include = "app" }]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+fastapi = "^0.115.0"
+uvicorn = { version = "^0.34.0", extras = ["standard"] }
+pydantic = "^2.11.0"
+pydantic-settings = "^2.9.0"
+python-dotenv = "^1.1.0"
+httpx = "^0.28.0"
+structlog = "^25.3.0"
+prometheus-fastapi-instrumentator = "^7.1.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.3.0"
+pytest-asyncio = "^0.25.0"
+pytest-cov = "^6.0.0"
+httpx = "^0.28.0"
+ruff = "^0.11.0"
+mypy = "^1.15.0"
+pre-commit = "^4.0.0"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = "--cov=app --cov-report=term-missing --cov-report=xml --cov-fail-under=80"
+filterwarnings = [
+    # Suppress utcnow deprecation from pydantic internals (third-party)
+    "ignore:datetime.datetime.utcnow\\(\\) is deprecated:DeprecationWarning:pydantic",
+    # Turn our own deprecation warnings into errors to catch regressions
+    "error::DeprecationWarning:app",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+ignore_missing_imports = true
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

@@ -74,8 +74,8 @@ class Settings(BaseSettings):
     SUPPORTED_LANGUAGES: list[str] = ["hi", "mr", "pa", "en"]
 
     # ── Engagement / nudging ───────────────────────────────────────────────────
-    NUDGE_INACTIVITY_DAYS: int = 3     # days of LMS inactivity before nudge
-    NUDGE_MAX_PER_WEEK: int = 2        # max calls per learner per week
+    NUDGE_INACTIVITY_DAYS: int = 3  # days of LMS inactivity before nudge
+    NUDGE_MAX_PER_WEEK: int = 2  # max calls per learner per week
 
     # ── Metrics / experiments ──────────────────────────────────────────────────
     ENABLE_METRICS: bool = True

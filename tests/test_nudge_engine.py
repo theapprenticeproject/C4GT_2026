@@ -6,7 +6,7 @@ import pytest
 import pytest_asyncio
 
 from app.adapters.lms.mock_adapter import MockLMSAdapter
-from app.models.schemas import NudgeType
+from app.models.schemas import LearnerActivity, NudgeType, UrgencyLevel
 from app.services.nudge_engine import NudgeEngine
 
 
@@ -28,6 +28,10 @@ async def test_high_inactivity_triggers_nudge(engine: NudgeEngine) -> None:
     assert decision.should_nudge is True
     assert decision.nudge_type == NudgeType.INACTIVITY_REMINDER
     assert decision.priority >= 7
+    assert decision.next_task is not None
+    assert decision.urgency == UrgencyLevel.HIGH
+    assert decision.student_message is not None
+    assert decision.parent_message is not None
 
 
 @pytest.mark.asyncio
@@ -45,6 +49,10 @@ async def test_near_completion_milestone(engine: NudgeEngine) -> None:
     decision = await engine.evaluate("learner_002")
     assert decision.should_nudge is True
     assert decision.nudge_type == NudgeType.MILESTONE_CELEBRATION
+    assert decision.next_task is not None
+    assert decision.urgency == UrgencyLevel.LOW
+    assert decision.student_message is not None
+    assert decision.parent_message is not None
 
 
 @pytest.mark.asyncio
@@ -53,6 +61,20 @@ async def test_unknown_learner_no_nudge(engine: NudgeEngine) -> None:
     decision = await engine.evaluate("learner_does_not_exist")
     assert decision.should_nudge is False
     assert "not found" in decision.reason.lower()
+
+@pytest.mark.asyncio
+async def test_moderate_inactivity_triggers_nudge(engine: NudgeEngine) -> None:
+    """Mock an activity with 5 days inactive and no pending assignments."""
+    activity = LearnerActivity(
+        learner_id="test_learner",
+        days_since_last_login=5,
+        courses=[],
+        total_completion_percentage=0.0,
+    )
+    decision = engine._rule_moderate_inactivity(activity)
+    assert decision.should_nudge is True
+    assert decision.nudge_type == NudgeType.INACTIVITY_REMINDER
+    assert decision.urgency == UrgencyLevel.MEDIUM
 
 
 @pytest.mark.asyncio

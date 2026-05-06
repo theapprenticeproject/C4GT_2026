@@ -57,6 +57,14 @@ class ConversationTurn(str, Enum):
     SYSTEM = "system"
 
 
+class UrgencyLevel(str, Enum):
+    """Urgency level of a nudge."""
+
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
 # ── Learner ────────────────────────────────────────────────────────────────────
 
 
@@ -173,6 +181,10 @@ class NudgeDecision(BaseModel):
     nudge_type: NudgeType | None = None
     reason: str = ""
     priority: int = Field(default=0, ge=0, le=10)  # higher = more urgent
+    next_task: str | None = None
+    urgency: UrgencyLevel | None = None
+    student_message: str | None = None
+    parent_message: str | None = None
 
 
 # ── API responses ──────────────────────────────────────────────────────────────

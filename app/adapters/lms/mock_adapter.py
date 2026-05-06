@@ -118,11 +118,7 @@ class MockLMSAdapter(BaseLMSAdapter):
             raise LearnerNotFoundError(learner_id)
 
         courses = _MOCK_COURSES.get(learner_id, [])
-        total_pct = (
-            sum(c.completion_percentage for c in courses) / len(courses)
-            if courses
-            else 0.0
-        )
+        total_pct = sum(c.completion_percentage for c in courses) / len(courses) if courses else 0.0
         profile = _MOCK_LEARNERS[learner_id]
         logger.debug("mock_lms.get_learner_activity", learner_id=learner_id)
         return LearnerActivity(

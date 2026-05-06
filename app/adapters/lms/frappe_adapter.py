@@ -11,12 +11,14 @@ Docs: https://frappeframework.com/docs/user/en/api/rest
 """
 
 from __future__ import annotations
+
 from typing import Any
 
+import httpx
 import structlog
 from httpx import AsyncClient
 
-from app.adapters.lms.base import BaseLMSAdapter
+from app.adapters.lms.base import BaseLMSAdapter, LearnerNotFoundError
 from app.core.config import settings
 from app.models.schemas import LearnerActivity, LearnerProfile
 
@@ -49,23 +51,54 @@ class FrappeLMSAdapter(BaseLMSAdapter):
     async def get_learner_profile(self, learner_id: str) -> LearnerProfile:
         """
         GET /api/resource/Learner/<learner_id>
-
-        TODO: implement once real API shape is confirmed.
         """
-        raise NotImplementedError(
-            "FrappeLMSAdapter.get_learner_profile is not yet implemented. "
-            "Set TAP_LMS_USE_MOCK=true to use the mock adapter."
-        )
+        try:
+            response = await self._client.get(f"/api/resource/Learner/{learner_id}")
+            response.raise_for_status()
+            data = response.json().get("data", {})
+            if not data:
+                raise LearnerNotFoundError(learner_id)
+
+            return LearnerProfile(
+                learner_id=learner_id,
+                name=data.get("name", "Unknown Learner"),
+                phone_number=data.get("phone_number", ""),
+                preferred_language=data.get("preferred_language", "en"),
+                enrolled_courses=data.get("enrolled_courses", []),
+                last_active_at=data.get("last_active_at"),
+                completion_percentage=data.get("completion_percentage", 0.0),
+                days_inactive=data.get("days_inactive", 0),
+            )
+        except httpx.HTTPStatusError as e:
+            if e.response.status_code == 404:
+                raise LearnerNotFoundError(learner_id) from e
+            logger.error("frappe_lms.profile.error", error=str(e))
+            raise e
 
     async def get_learner_activity(self, learner_id: str) -> LearnerActivity:
         """
         GET /api/method/tap_lms.api.get_learner_activity?learner_id=<id>
-
-        TODO: implement once real API shape is confirmed.
         """
-        raise NotImplementedError(
-            "FrappeLMSAdapter.get_learner_activity is not yet implemented."
-        )
+        try:
+            response = await self._client.get(
+                "/api/method/tap_lms.api.get_learner_activity", params={"learner_id": learner_id}
+            )
+            response.raise_for_status()
+            data = response.json().get("message", {})
+            if not data:
+                raise LearnerNotFoundError(learner_id)
+
+            return LearnerActivity(
+                learner_id=learner_id,
+                courses=data.get("courses", []),
+                total_completion_percentage=data.get("total_completion_percentage", 0.0),
+                days_since_last_login=data.get("days_since_last_login", 0),
+            )
+        except httpx.HTTPStatusError as e:
+            if e.response.status_code == 404:
+                raise LearnerNotFoundError(learner_id) from e
+            logger.error("frappe_lms.activity.error", error=str(e))
+            raise e
 
     async def update_engagement_log(
         self,
@@ -75,9 +108,16 @@ class FrappeLMSAdapter(BaseLMSAdapter):
     ) -> None:
         """
         POST /api/method/tap_lms.api.log_engagement
-
-        TODO: implement once real API shape is confirmed.
         """
-        raise NotImplementedError(
-            "FrappeLMSAdapter.update_engagement_log is not yet implemented."
-        )
+        payload = {"learner_id": learner_id, "event_type": event_type, "metadata": metadata}
+        try:
+            response = await self._client.post(
+                "/api/method/tap_lms.api.log_engagement", json=payload
+            )
+            response.raise_for_status()
+            logger.info(
+                "frappe_lms.engagement_logged", learner_id=learner_id, event_type=event_type
+            )
+        except httpx.HTTPStatusError as e:
+            logger.error("frappe_lms.engagement.error", error=str(e))
+            # Fire and forget operation, we don't necessarily raise here unless configured otherwise.

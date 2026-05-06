@@ -54,9 +54,7 @@ def test_whitespace_only_returns_fallback(detector: LanguageDetector) -> None:
         ("en", Language.ENGLISH),
     ],
 )
-def test_detect_from_hint(
-    detector: LanguageDetector, hint: str, expected: Language
-) -> None:
+def test_detect_from_hint(detector: LanguageDetector, hint: str, expected: Language) -> None:
     assert detector.detect_from_hint(hint) == expected
 
 

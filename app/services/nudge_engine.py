@@ -8,13 +8,14 @@ is injected.
 """
 
 from __future__ import annotations
-from typing import Callable, List
+
+from collections.abc import Callable
 
 import structlog
 
 from app.adapters.lms import BaseLMSAdapter, LearnerNotFoundError
 from app.core.config import settings
-from app.models.schemas import LearnerActivity, NudgeDecision, NudgeType
+from app.models.schemas import LearnerActivity, NudgeDecision, NudgeType, UrgencyLevel
 
 logger = structlog.get_logger(__name__)
 
@@ -72,7 +73,7 @@ class NudgeEngine:
             priority=0,
         )
 
-    def _rules(self) -> List[Callable[[LearnerActivity], NudgeDecision]]:
+    def _rules(self) -> list[Callable[[LearnerActivity], NudgeDecision]]:
         """Return ordered list of rule functions."""
         return [
             self._rule_high_inactivity,
@@ -91,6 +92,10 @@ class NudgeEngine:
                 nudge_type=NudgeType.INACTIVITY_REMINDER,
                 reason=f"Inactive for {activity.days_since_last_login} days (high-priority threshold: {threshold})",
                 priority=9,
+                next_task="Login to the learning portal",
+                urgency=UrgencyLevel.HIGH,
+                student_message="It's been a while since you last studied. Let's get back on track!",
+                parent_message="We noticed your child hasn't logged in recently. Please encourage them to continue learning.",
             )
         return NudgeDecision(learner_id=activity.learner_id, should_nudge=False)
 
@@ -98,12 +103,17 @@ class NudgeEngine:
         """Nudge if any course has ≥ 3 pending assignments."""
         overdue_courses = [c for c in activity.courses if c.pending_assignments >= 3]
         if overdue_courses:
+            course_names = ", ".join(c.course_name for c in overdue_courses)
             return NudgeDecision(
                 learner_id=activity.learner_id,
                 should_nudge=True,
                 nudge_type=NudgeType.ASSIGNMENT_DUE,
                 reason=f"{len(overdue_courses)} course(s) with ≥3 pending assignments",
                 priority=8,
+                next_task=f"Complete pending assignments for: {course_names}",
+                urgency=UrgencyLevel.HIGH,
+                student_message="You have some pending assignments waiting for you. Let's finish them up!",
+                parent_message="Your child has a few pending assignments. A little reminder from you would help.",
             )
         return NudgeDecision(learner_id=activity.learner_id, should_nudge=False)
 
@@ -116,6 +126,10 @@ class NudgeEngine:
                 nudge_type=NudgeType.MILESTONE_CELEBRATION,
                 reason=f"Overall completion at {activity.total_completion_percentage:.0f}%",
                 priority=6,
+                next_task="Finish the remaining lessons to complete your courses",
+                urgency=UrgencyLevel.LOW,
+                student_message="Great job! You are almost there. Keep up the fantastic work!",
+                parent_message="Your child is doing great and is near completing their courses. Celebrate this progress with them!",
             )
         return NudgeDecision(learner_id=activity.learner_id, should_nudge=False)
 
@@ -128,5 +142,9 @@ class NudgeEngine:
                 nudge_type=NudgeType.INACTIVITY_REMINDER,
                 reason=f"Inactive for {activity.days_since_last_login} days",
                 priority=5,
+                next_task="Login and spend 15 minutes learning",
+                urgency=UrgencyLevel.MEDIUM,
+                student_message="Just a quick reminder to check out your courses today.",
+                parent_message="A quick check-in: your child hasn't learned today. A gentle nudge might help.",
             )
         return NudgeDecision(learner_id=activity.learner_id, should_nudge=False)

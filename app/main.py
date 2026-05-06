@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from prometheus_fastapi_instrumentator import Instrumentator
 
-from app.api.v1 import health, webhooks
+from app.api.v1 import health, nudge, webhooks
 from app.core.config import settings
 from app.core.logging import configure_logging
 
@@ -65,6 +65,7 @@ def create_app() -> FastAPI:
     # ── Routers ────────────────────────────────────────────────────────────────
     app.include_router(health.router, prefix="/health", tags=["Health"])
     app.include_router(webhooks.router, prefix="/api/v1/webhooks", tags=["Webhooks"])
+    app.include_router(nudge.router, prefix="/api/v1/nudge", tags=["Nudge"])
 
     return app
 

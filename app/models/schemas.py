@@ -205,3 +205,115 @@ class ErrorResponse(BaseModel):
     error: str
     detail: str | None = None
     request_id: str | None = None
+
+
+# ── Multilingual voice scripts ─────────────────────────────────────────────────
+
+
+class MultilingualScript(BaseModel):
+    """Voice call script in each supported language."""
+
+    hi: str
+    mr: str
+    pa: str
+    en: str = ""
+
+
+class VoiceNudgePlan(BaseModel):
+    """Nudge decision enriched with LMS context and multilingual voice script."""
+
+    decision: NudgeDecision
+    activity: LearnerActivity
+    profile_name: str
+    preferred_language: Language
+    voice_script: MultilingualScript
+
+
+class LanguageDetectRequest(BaseModel):
+    """Request body for language detection."""
+
+    text: str
+    fallback: Language = Language.ENGLISH
+
+
+class LanguageDetectResponse(BaseModel):
+    """Language detection result."""
+
+    language: Language
+    language_label: str
+    confidence: float = Field(ge=0.0, le=1.0)
+
+
+# ── Dashboard ──────────────────────────────────────────────────────────────────
+
+
+class DashboardKPIs(BaseModel):
+    """Top-level dashboard metrics."""
+
+    calls_today: int
+    calls_today_delta: str
+    pickup_rate: float
+    pickup_rate_delta: str
+    returned_to_learning: int
+    returned_delta: str
+
+
+class LiveCallRow(BaseModel):
+    """A row in the live-calls table."""
+
+    learner_id: str
+    student_name: str
+    module: str
+    language: Language
+    language_label: str
+    duration: str
+    status: CallStatus
+
+
+class LanguageShare(BaseModel):
+    """Language distribution for today's calls."""
+
+    language: Language
+    label: str
+    percentage: float
+
+
+class ReengagementPoint(BaseModel):
+    """Single point on the re-engagement curve."""
+
+    date: str
+    count: int
+
+
+class EscalationRow(BaseModel):
+    """Pending escalation requiring human follow-up."""
+
+    learner_id: str
+    student_name: str
+    grade: str
+    reason: str
+
+
+class DashboardOverview(BaseModel):
+    """Aggregated dashboard payload for the console UI."""
+
+    greeting_date: str
+    kpis: DashboardKPIs
+    live_calls: list[LiveCallRow]
+    language_shares: list[LanguageShare]
+    reengagement_curve: list[ReengagementPoint]
+    escalations: list[EscalationRow]
+    lms_mode: str
+
+
+class LearnerSummary(BaseModel):
+    """Learner row for students list and campaign views."""
+
+    learner_id: str
+    name: str
+    preferred_language: Language
+    completion_percentage: float
+    days_inactive: int
+    should_nudge: bool
+    nudge_type: NudgeType | None = None
+    nudge_reason: str = ""

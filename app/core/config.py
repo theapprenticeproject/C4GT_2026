@@ -80,6 +80,10 @@ class Settings(BaseSettings):
     # ── Metrics / experiments ──────────────────────────────────────────────────
     ENABLE_METRICS: bool = True
     METRICS_EXPORT_INTERVAL: int = 60  # seconds
+    
+    # ── Caching ────────────────────────────────────────────────────────────────
+    CACHE_TTL: int = 300  # 5 minutes default
+    CACHE_MAX_SIZE: int = 1024
 
     # ── Database (optional — for experiment logs) ──────────────────────────────
     DATABASE_URL: str = "sqlite+aiosqlite:///./tap_agent.db"

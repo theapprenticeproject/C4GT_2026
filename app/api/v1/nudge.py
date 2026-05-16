@@ -8,7 +8,7 @@ from app.adapters.lms.base import BaseLMSAdapter, LearnerNotFoundError
 from app.adapters.lms.frappe_adapter import FrappeLMSAdapter
 from app.adapters.lms.mock_adapter import MockLMSAdapter
 from app.core.config import settings
-from app.models.schemas import LearnerActivity, NudgeDecision
+from app.models.schemas import LearnerActivity, NudgeDecision, VoiceNudgePlan
 from app.services.nudge_engine import NudgeEngine
 
 router = APIRouter()
@@ -59,5 +59,21 @@ async def generate_nudge_plan(
         return decision
     except HTTPException:
         raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@router.get(
+    "/{learner_id}/voice-plan",
+    response_model=VoiceNudgePlan,
+    summary="LMS context + multilingual voice script",
+)
+async def get_voice_nudge_plan(
+    learner_id: str, nudge_engine: NudgeEngine = Depends(get_nudge_engine)
+) -> VoiceNudgePlan:
+    try:
+        return await nudge_engine.build_voice_plan(learner_id)
+    except LearnerNotFoundError as e:
+        raise HTTPException(status_code=404, detail="Learner not found") from e
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e)) from e

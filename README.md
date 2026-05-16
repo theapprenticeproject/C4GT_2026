@@ -68,6 +68,30 @@ Or with test coverage:
 poetry run pytest --cov=app --cov-report=term-missing
 ```
 
+## Demo UI (Dhwani)
+
+The Next.js frontend includes marketing pages and a live console wired to the API:
+
+```bash
+# Terminal 1 — API (restart if an older process is on port 8000)
+cd C4GT_2026
+python -m uvicorn app.main:app --reload --port 8000
+
+# Terminal 2 — Frontend
+cd C4GT_2026/frontend
+cp .env.local.example .env.local   # NEXT_PUBLIC_API_URL=http://localhost:8000
+npm install && npm run dev
+```
+
+| Route | Purpose |
+|-------|---------|
+| `/` | Landing page (Dhwani) |
+| `/impact` | Field results & KPIs |
+| `/dashboard` | Console — KPIs, live calls, LMS/nudge data from API |
+| `/students` | Learners + nudge eligibility from `GET /api/v1/dashboard/learners` |
+
+Key API endpoints for your video: `GET /health`, `GET /api/v1/nudge/{id}/plan`, `GET /api/v1/nudge/{id}/voice-plan`, `POST /api/v1/language/detect`, `GET /api/v1/dashboard/overview`.
+
 ## Contributing
 - Ensure code passes `ruff` checks and `mypy` type checking.
 - Every PR must be independently reviewable and include relevant tests.

@@ -15,7 +15,16 @@ import structlog
 
 from app.adapters.lms import BaseLMSAdapter, LearnerNotFoundError
 from app.core.config import settings
-from app.models.schemas import LearnerActivity, NudgeDecision, NudgeType, UrgencyLevel
+from app.core.memoize import memoize
+from app.models.schemas import (
+    Language,
+    LearnerActivity,
+    MultilingualScript,
+    NudgeDecision,
+    NudgeType,
+    UrgencyLevel,
+    VoiceNudgePlan,
+)
 
 logger = structlog.get_logger(__name__)
 
@@ -31,6 +40,7 @@ class NudgeEngine:
     def __init__(self, lms_adapter: BaseLMSAdapter) -> None:
         self._lms = lms_adapter
 
+    @memoize(ttl=settings.CACHE_TTL, maxsize=settings.CACHE_MAX_SIZE)
     async def evaluate(self, learner_id: str) -> NudgeDecision:
         """
         Evaluate nudge eligibility for a single learner.
@@ -56,6 +66,58 @@ class NudgeEngine:
             reason=decision.reason,
         )
         return decision
+
+    @memoize(ttl=settings.CACHE_TTL, maxsize=settings.CACHE_MAX_SIZE)
+    async def build_voice_plan(self, learner_id: str) -> VoiceNudgePlan:
+        """Evaluate nudge rules and produce a multilingual voice script."""
+        profile = await self._lms.get_learner_profile(learner_id)
+        activity = await self._lms.get_learner_activity(learner_id)
+        decision = await self.evaluate(learner_id)
+        script = self.build_voice_script(activity, decision, profile.preferred_language)
+        return VoiceNudgePlan(
+            decision=decision,
+            activity=activity,
+            profile_name=profile.name,
+            preferred_language=profile.preferred_language,
+            voice_script=script,
+        )
+
+    def build_voice_script(
+        self,
+        activity: LearnerActivity,
+        decision: NudgeDecision,
+        language: Language,
+    ) -> MultilingualScript:
+        """Generate personalised call scripts in Hindi, Marathi, and Punjabi."""
+        task = decision.next_task or "your pending learning tasks"
+        completion = int(activity.total_completion_percentage)
+        inactive = activity.days_since_last_login
+
+        hi = (
+            f"नमस्ते! मैं Dhwani हूँ, TAP की ओर से। आपने {inactive} दिनों से लॉगिन नहीं किया। "
+            f"आपका कोर्स {completion}% पूरा है। कृपया आज {task} पर काम करें।"
+        )
+        mr = (
+            f"नमस्कार! मी Dhwani, TAP कडून बोलतेय. तुम्ही {inactive} दिवसांपासून लॉगिन केलेले नाही. "
+            f"तुमचा कोर्स {completion}% पूर्ण आहे. कृपया आज {task} पूर्ण करा."
+        )
+        pa = (
+            f"ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਮੈਂ Dhwani, TAP ਵਲੋਂ ਬੋਲ ਰਹੀ ਹਾਂ। ਤੁਸੀਂ {inactive} ਦਿਨਾਂ ਤੋਂ ਲੌਗਇਨ ਨਹੀਂ ਕੀਤਾ। "
+            f"ਤੁਹਾਡਾ ਕੋਰਸ {completion}% ਪੂਰਾ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਅੱਜ {task} 'ਤੇ ਕੰਮ ਕਰੋ।"
+        )
+        en = (
+            f"Hello! This is Dhwani from TAP. You have not logged in for {inactive} days. "
+            f"Your course is {completion}% complete. Please work on {task} today."
+        )
+
+        if decision.nudge_type == NudgeType.MILESTONE_CELEBRATION:
+            hi = f"बधाई हो! आपने {completion}% पूरा कर लिया है। बस थोड़ा और — {task}!"
+            mr = f"अभिनंदन! तुम्ही {completion}% पूर्ण केले आहे. थोडं अजून — {task}!"
+            pa = f"ਵਧਾਈਆਂ! ਤੁਸੀਂ {completion}% ਪੂਰਾ ਕਰ ਲਿਆ ਹੈ। ਹੋਰ ਥੋੜਾ — {task}!"
+            en = f"Congratulations! You are at {completion}% completion. Almost there — {task}!"
+
+        _ = language  # reserved for future primary-language emphasis
+        return MultilingualScript(hi=hi, mr=mr, pa=pa, en=en)
 
     # ── Rule evaluation ────────────────────────────────────────────────────────
 

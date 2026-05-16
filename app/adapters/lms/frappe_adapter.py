@@ -20,6 +20,7 @@ from httpx import AsyncClient
 
 from app.adapters.lms.base import BaseLMSAdapter, LearnerNotFoundError
 from app.core.config import settings
+from app.core.memoize import memoize
 from app.models.schemas import LearnerActivity, LearnerProfile
 
 logger = structlog.get_logger(__name__)
@@ -48,6 +49,7 @@ class FrappeLMSAdapter(BaseLMSAdapter):
     def _client(self) -> AsyncClient:
         return AsyncClient(base_url=self._base_url, headers=self._headers, timeout=10.0)
 
+    @memoize(ttl=settings.CACHE_TTL, maxsize=settings.CACHE_MAX_SIZE)
     async def get_learner_profile(self, learner_id: str) -> LearnerProfile:
         """
         GET /api/resource/Learner/<learner_id>
@@ -75,6 +77,7 @@ class FrappeLMSAdapter(BaseLMSAdapter):
             logger.error("frappe_lms.profile.error", error=str(e))
             raise e
 
+    @memoize(ttl=settings.CACHE_TTL, maxsize=settings.CACHE_MAX_SIZE)
     async def get_learner_activity(self, learner_id: str) -> LearnerActivity:
         """
         GET /api/method/tap_lms.api.get_learner_activity?learner_id=<id>

@@ -14,6 +14,8 @@ from typing import Any
 import structlog
 
 from app.adapters.lms.base import BaseLMSAdapter, LearnerNotFoundError
+from app.core.config import settings
+from app.core.memoize import memoize
 from app.models.schemas import (
     CourseProgress,
     Language,
@@ -106,6 +108,11 @@ _MOCK_COURSES: dict[str, list[CourseProgress]] = {
 class MockLMSAdapter(BaseLMSAdapter):
     """In-memory mock implementation of BaseLMSAdapter."""
 
+    def list_learner_ids(self) -> list[str]:
+        """Return all seeded learner IDs (demo / dashboard use)."""
+        return list(_MOCK_LEARNERS.keys())
+
+    @memoize(ttl=settings.CACHE_TTL, maxsize=settings.CACHE_MAX_SIZE)
     async def get_learner_profile(self, learner_id: str) -> LearnerProfile:
         profile = _MOCK_LEARNERS.get(learner_id)
         if not profile:
@@ -113,6 +120,7 @@ class MockLMSAdapter(BaseLMSAdapter):
         logger.debug("mock_lms.get_learner_profile", learner_id=learner_id)
         return profile
 
+    @memoize(ttl=settings.CACHE_TTL, maxsize=settings.CACHE_MAX_SIZE)
     async def get_learner_activity(self, learner_id: str) -> LearnerActivity:
         if learner_id not in _MOCK_LEARNERS:
             raise LearnerNotFoundError(learner_id)

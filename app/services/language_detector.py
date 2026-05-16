@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 
 import structlog
-
+from app.core.memoize import memoize
 from app.models.schemas import Language
 
 logger = structlog.get_logger(__name__)
@@ -39,6 +39,9 @@ class LanguageDetector:
     Language.ENGLISH (fallback).
     """
 
+    """
+    
+    @memoize(ttl=600, maxsize=512)
     def detect(self, text: str, fallback: Language = Language.ENGLISH) -> Language:
         """
         Detect the language of *text*.

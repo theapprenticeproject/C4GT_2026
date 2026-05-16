@@ -15,26 +15,26 @@ logger = structlog.get_logger(__name__)
 
 @router.get(
     "",
-    response_model=HealthResponse,
     summary="Application health check",
     description=(
         "Returns 200 when the application is running. "
         "Additional dependency checks (DB, LMS) are included in `checks`."
     ),
 )
-async def health_check() -> HealthResponse:
+async def health_check() -> JSONResponse:
     """Liveness + basic readiness probe."""
     checks: dict[str, str] = {
         "lms_adapter": "mock" if settings.TAP_LMS_USE_MOCK else "live",
         "voice_provider": _detect_voice_provider(),
     }
     logger.debug("health_check.ok", checks=checks)
-    return HealthResponse(
+    payload = HealthResponse(
         status="ok",
         version=settings.VERSION,
         environment=settings.ENVIRONMENT,
         checks=checks,
     )
+    return JSONResponse(content=payload.model_dump(), media_type="application/json; charset=utf-8")
 
 
 @router.get(

@@ -13,7 +13,7 @@ The repository includes AI, education, accessibility, and public technology focu
 ### Clone the Repository
 
 ```bash
-git clone https://github.com/TarunaJ2006/C4GT_2026.git
+git clone https://github.com/theapprenticeproject/C4GT_2026.git
 ```
 
 ### Navigate to Project Directory

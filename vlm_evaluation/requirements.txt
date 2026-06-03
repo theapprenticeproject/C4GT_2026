@@ -1,0 +1,9 @@
+transformers>=4.38.2
+torch
+peft
+bitsandbytes
+Pillow
+accelerate
+datasets
+lm-format-enforcer
+pydantic
